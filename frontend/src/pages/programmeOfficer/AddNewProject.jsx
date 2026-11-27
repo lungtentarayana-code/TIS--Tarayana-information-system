@@ -71,7 +71,10 @@ const AddNewProject = () => {
       setDonors(donPartRes.data.donors || []);
       setPartners(donPartRes.data.partners || []);
       setProgrammes(progRes.data.programmes || []);
-      setOfficers((userRes.data.users || []).filter(u => u.roleId?.roleName === 'FieldOfficer'));
+      setOfficers((userRes.data.users || []).filter(u => {
+        const role = (u.roleId?.roleName || '').replace(/\s+/g, '').toLowerCase();
+        return role === 'fieldofficer';
+      }));
     } catch (err) { 
       console.error("Fetch Error:", err);
       if (err.response?.status === 401) navigate("/login");

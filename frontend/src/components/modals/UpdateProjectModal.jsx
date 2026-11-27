@@ -46,7 +46,10 @@ const API_URL = import.meta.env.VITE_API_URL;
         donors: donPartRes.data.donors || [],
         partners: donPartRes.data.partners || [],
         programmes: progRes.data.programmes || [],
-        officers: (userRes.data.users || []).filter(u => u.roleId?.roleName === 'FieldOfficer'),
+        officers: (userRes.data.users || []).filter(u => {
+          const role = (u.roleId?.roleName || '').replace(/\s+/g, '').toLowerCase();
+          return role === 'fieldofficer';
+        }),
         dzongkhags: ["Thimphu", "Paro", "Punakha", "Wangdue", "Chhukha", "Haa", "Gasa", "Lhuentse", "Bumthang"]
       });
       console.log("✅ Data fetch complete.");
