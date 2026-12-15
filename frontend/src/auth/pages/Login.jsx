@@ -80,12 +80,12 @@ const handleSubmit = async (e) => {
       body: JSON.stringify({ email, password }),
     });
 
-    const data = await response.json();
+    const data = await response.json().catch(() => ({}));
 
 if (!response.ok) {
   setLoading(false);
 
-  setErrorMessage(data.message || "Login failed");
+  setErrorMessage(data.message || data.error || "Login failed");
   setShowErrorPopup(true);
 
   setTimeout(() => {
@@ -165,7 +165,12 @@ if (
 
   } catch (error) {
     console.error(error);
-    setErrors({ general: "Server error. Try again." });
+    setLoading(false);
+    setErrorMessage("Cannot reach the server. Check that the API is running.");
+    setShowErrorPopup(true);
+    setTimeout(() => {
+      setShowErrorPopup(false);
+    }, 3000);
   }
 };
   

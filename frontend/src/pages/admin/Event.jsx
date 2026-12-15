@@ -21,6 +21,22 @@ const mapTarayanaDataToForm = (data) => ({
   citizen_details: data?.citizen_details || [],
 });
 
+const formatEventCell = (value) => {
+  if (value == null || value === "") return "-";
+  if (Array.isArray(value)) {
+    const labels = value
+      .map((item) => {
+        if (item == null || item === "") return "";
+        if (typeof item !== "object") return String(item);
+        return item.name || item.districtName || item.teamName || item.gameName || item.position || "";
+      })
+      .filter(Boolean);
+    return labels.length ? labels.join(", ") : "-";
+  }
+  if (typeof value === "object") return "-";
+  return String(value);
+};
+
 const mapGreenTechDataToForm = (data) => ({
   title: data?.Title || "",
   eventDate: data?.["Event Date"] || "",
@@ -42,6 +58,7 @@ const Event = () => {
   const { id } = useParams();
   const [collapsed, setCollapsed] = useState(false);
   const [event, setEvent] = useState(location.state?.event || null);
+  const [eventMissing, setEventMissing] = useState(false);
   const [errors, setErrors] = useState({});
 
   const [showForm, setShowForm] = useState(false);
@@ -69,8 +86,6 @@ const Event = () => {
     }
   }, [showErrorPopup]);
 
-  if (!event) return <div className="p-6">No Event Found</div>;
-
   useEffect(() => {
     if (!id) return;
     const fetchEvent = async () => {
@@ -88,11 +103,16 @@ const Event = () => {
 
         const data = await res.json();
 
-        if (!res.ok) return;
+        if (!res.ok || !data.data) {
+          setEventMissing(true);
+          return;
+        }
 
+        setEventMissing(false);
         setEvent(data.data);
       } catch (err) {
         console.error(err);
+        setEventMissing(true);
       }
     };
 
@@ -119,7 +139,7 @@ const Event = () => {
 
         if (!res.ok) return;
 
-        setEntries(data.data);
+        setEntries(Array.isArray(data.data) ? data.data : []);
       } catch (err) {
         console.error(err);
       }
@@ -167,48 +187,55 @@ const Event = () => {
   };
 
   const handleSave = async () => {
-    let normalizedData = buildPayload(formData, event.eventName);
+    try {
+      let normalizedData = buildPayload(formData, event.eventName);
 
-    event.fields.forEach((f) => {
-      if (f.fieldType === "number") {
-        normalizedData[f.fieldName] = Number(
-          normalizedData[f.fieldName]
-        );
+      event.fields.forEach((f) => {
+        if (f.fieldType === "number") {
+          const raw = normalizedData[f.fieldName];
+          if (raw === "" || raw === undefined || raw === null) {
+            delete normalizedData[f.fieldName];
+          } else {
+            normalizedData[f.fieldName] = Number(raw);
+          }
+        }
+
+        if (f.fieldType === "boolean") {
+          normalizedData[f.fieldName] =
+            normalizedData[f.fieldName] === true ||
+            normalizedData[f.fieldName] === "true";
+        }
+      });
+      const payload = {
+        annualEventId: event._id,
+        data: normalizedData,
+      };
+
+      const res = await fetch(`${API_URL}/api/annual-event/event`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${localStorage.getItem("token")}`,
+        },
+        body: JSON.stringify(payload),
+      });
+
+      const result = await res.json().catch(() => ({}));
+
+      if (!res.ok) {
+        setErrorMessage(result.message || result.error || "Could not save this event");
+        setShowErrorPopup(true);
+        return;
       }
 
-      if (f.fieldType === "boolean") {
-        normalizedData[f.fieldName] =
-          normalizedData[f.fieldName] === true ||
-          normalizedData[f.fieldName] === "true";
-      }
-    });
-    const payload = {
-      annualEventId: event._id,
-      data: normalizedData,
-    };
-
-    console.log("FINAL PAYLOAD 👉", payload);
-
-    const res = await fetch(`${API_URL}/api/annual-event/event`, {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        Authorization: `Bearer ${localStorage.getItem("token")}`,
-      },
-      body: JSON.stringify(payload),
-    });
-
-    const result = await res.json();
-
-    if (!res.ok) {
-      setErrorMessage(result.message || "Validation failed");
+      setEntries((prev) => [...prev, result.data]);
+      setShowForm(false);
+      setFormData({});
+    } catch (error) {
+      console.error(error);
+      setErrorMessage("Could not save this event. Check that the server is running.");
       setShowErrorPopup(true);
-      return;
     }
-
-    setEntries((prev) => [...prev, result.data]);
-    setShowForm(false);
-    setFormData({});
   };
 
   const handleEditSave = async () => {
@@ -346,6 +373,14 @@ const Event = () => {
     });
   };
 
+  if (!event) {
+    return (
+      <div className="p-6 text-gray-500">
+        {eventMissing ? "No Event Found" : "Loading event..."}
+      </div>
+    );
+  }
+
   return (
     <>
       <div className="w-full px-2 sm:px-2 lg:px-2 pb-6 space-y-6 overflow-x-hidden">
@@ -359,7 +394,10 @@ const Event = () => {
               </button>
 
               <button
-                onClick={() => setShowForm(true)}
+                onClick={() => {
+                  setFormData({});
+                  setShowForm(true);
+                }}
                 className="w-full sm:w-auto bg-[#2EA1F2] text-white px-4 h-10 shadow font-bold text-sm rounded-lg flex justify-center items-center gap-2 hover:bg-[#298CD2] transition-colors">
                 <Plus size={16} />
                 Add {event?.eventName}
@@ -412,20 +450,20 @@ const Event = () => {
 
                         {getFilteredFields(event?.fields || [], event.eventName).map((f) => {
                           const fieldName = f.fieldName;
-                          let displayValue = item.data?.[fieldName] || "-";
+                          let displayValue = formatEventCell(item.data?.[fieldName]);
 
                           if (fieldName.toLowerCase() === "sponsors") {
-                            const sponsors = item.data?.["sponsor_list"];
+                            const sponsors = item.data?.["sponsor_list"] || item.data?.Sponsors;
                             if (Array.isArray(sponsors) && sponsors.length > 0) {
                               displayValue = sponsors
                                 .map((s) => s.name)
                                 .filter((name) => name)
-                                .join(", ");
+                                .join(", ") || "-";
                             }
                           }
                           return (
                             <td key={fieldName} className="px-4 py-3">
-                              {displayValue || "-"}
+                              {displayValue}
                             </td>
                           );
                         })}
@@ -721,8 +759,13 @@ const Modal = ({ title, onClose, onSave, fields, formData, setFormData }) => {
         newErrors[f.fieldName] = "This field is required";
       }
 
-      if (f.fieldType === "number" && (value === "" || Number(value) === 0)) {
-        newErrors[f.fieldName] = "Cannot be zero";
+      if (
+        f.fieldType === "number" &&
+        value !== undefined &&
+        value !== "" &&
+        !Number.isFinite(Number(value))
+      ) {
+        newErrors[f.fieldName] = "Enter a valid number";
       }
 
       if (f.fieldName.toLowerCase().includes("cid")) {
@@ -786,7 +829,7 @@ const Modal = ({ title, onClose, onSave, fields, formData, setFormData }) => {
                           const updated = { ...prev };
                           let error = "";
                           if (f.required && !value) error = "This field is required";
-                          else if (f.fieldType === "number" && Number(value) === 0) error = "Cannot be zero";
+                          else if (f.fieldType === "number" && value !== "" && !Number.isFinite(Number(value))) error = "Enter a valid number";
                           
                           if (error) updated[f.fieldName] = error;
                           else delete updated[f.fieldName];
@@ -949,20 +992,11 @@ const Modal = ({ title, onClose, onSave, fields, formData, setFormData }) => {
                     type={f.fieldType === "date" ? "date" : f.fieldType === "number" ? "number" : "text"}
                     value={formData[f.fieldName] || ""}
                     onKeyDown={(e) => {
-                      // Dynamically validate depending on the backend field configuration context
-                      if (f.fieldType === "number" || f.fieldName.toLowerCase().includes("cid")) {
+                      if (f.fieldType === "number" || f.fieldName.toLowerCase() === "cid") {
                         const allowedChars = f.fieldType === "number" ? /[0-9.]/ : /[0-9]/;
                         if (
                           !allowedChars.test(e.key) &&
                           !["Backspace", "Delete", "Tab", "ArrowLeft", "ArrowRight", "Enter"].includes(e.key)
-                        ) {
-                          e.preventDefault();
-                        }
-                      } else if (f.fieldType === "text" || !f.fieldType) {
-                        // Prevent digits from being inputted inside structural descriptive text fields
-                        if (
-                          /[0-9]/.test(e.key) &&
-                          !["Backspace", "Delete", "Tab", "ArrowLeft", "ArrowRight"].includes(e.key)
                         ) {
                           e.preventDefault();
                         }
@@ -976,7 +1010,7 @@ const Modal = ({ title, onClose, onSave, fields, formData, setFormData }) => {
                         const updated = { ...prev };
                         let error = "";
                         if (f.required && !value) error = "This field is required";
-                        else if (f.fieldType === "number" && Number(value) === 0) error = "Cannot be zero";
+                        else if (f.fieldType === "number" && value !== "" && !Number.isFinite(Number(value))) error = "Enter a valid number";
                         else if (f.fieldName.toLowerCase().includes("cid") && !/^\d{11}$/.test(value)) error = "CID must be exactly 11 digits";
 
                         if (error) updated[f.fieldName] = error;

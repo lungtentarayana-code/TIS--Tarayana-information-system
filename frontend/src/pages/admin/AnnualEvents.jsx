@@ -20,7 +20,7 @@ const AnnualEvents = () => {
   const [eventName, setEventName] = useState("");
   const [fields, setFields] = useState([]);
   const [fieldName, setFieldName] = useState("");
-  const [fieldType, setFieldType] = useState("Text");
+  const [fieldType, setFieldType] = useState("text");
   const [fieldError, setFieldError] = useState("");
   const [deleteEvent, setDeleteEvent] = useState(null);
 
@@ -30,7 +30,7 @@ const AnnualEvents = () => {
       setEventName("");
       setFields([]);
       setFieldName("");
-      setFieldType("Text");
+      setFieldType("text");
       setFieldError("");
     }
   }, [showCreate]);
@@ -103,20 +103,32 @@ const AnnualEvents = () => {
       return;
     }
 
-    // User typed field but forgot to click +
-    if (fieldName.trim()) {
-      setErrorMessage("Please click + to add the field");
+    const pendingField = fieldName.trim();
+    const fieldsToSave = pendingField
+      ? [
+          ...fields,
+          {
+            fieldName: pendingField,
+            fieldType: fieldType.toLowerCase(),
+            required: true,
+          },
+        ]
+      : fields;
+
+    if (
+      pendingField &&
+      fields.some(
+        (field) => field.fieldName?.toLowerCase().trim() === pendingField.toLowerCase()
+      )
+    ) {
+      setErrorMessage("Field name already exists");
       setShowErrorPopup(true);
-
-      setTimeout(() => {
-        setShowErrorPopup(false);
-      }, 2000);
-
+      setTimeout(() => setShowErrorPopup(false), 2000);
       return;
     }
 
     // At least one field required
-    if (fields.length === 0) {
+    if (fieldsToSave.length === 0) {
       setErrorMessage("Please add at least one field");
       setShowErrorPopup(true);
 
@@ -140,7 +152,7 @@ const AnnualEvents = () => {
           },
           body: JSON.stringify({
             eventName,
-            fields: fields.map((f) => ({
+            fields: fieldsToSave.map((f) => ({
               fieldName: f.fieldName,
               fieldType: f.fieldType.toLowerCase(),
               required: f.required ?? false,

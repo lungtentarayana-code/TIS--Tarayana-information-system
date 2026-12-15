@@ -22,7 +22,7 @@ const [errorMessage, setErrorMessage] = useState("");
   const [eventName, setEventName] = useState("");
   const [fields, setFields] = useState([]);
   const [fieldName, setFieldName] = useState("");
-  const [fieldType, setFieldType] = useState("Text");
+  const [fieldType, setFieldType] = useState("text");
 
   const [deleteEvent, setDeleteEvent] = useState(null);
 
@@ -144,32 +144,29 @@ const fetchEvents = async () => {
 //   }
 // };
 
-//   // DELETE EVENT
-// const confirmDelete = async () => {
-//   try {
-//     const token = localStorage.getItem("token");
+const confirmDelete = async () => {
+  try {
+    const token = localStorage.getItem("token");
 
-//     const res = await fetch(
-//       `${API_URL}/api/annual-event/main-event/${deleteEvent._id}`,
-//       {
-//         method: "DELETE",
-//         headers: {
-//           Authorization: `Bearer ${token}`,
-//         },
-//       }
-//     );
+    const res = await fetch(
+      `${API_URL}/api/annual-event/main-event/${deleteEvent._id}`,
+      {
+        method: "DELETE",
+        headers: {
+          Authorization: `Bearer ${token}`,
+        },
+      }
+    );
 
-//     const data = await res.json();
+    if (!res.ok) return;
 
-//     if (!res.ok) return;
+    setEvents(events.filter((e) => e._id !== deleteEvent._id));
+    setDeleteEvent(null);
 
-//     setEvents(events.filter((e) => e._id !== deleteEvent._id));
-//     setDeleteEvent(null);
-
-//   } catch (error) {
-//     console.error(error);
-//   }
-// };
+  } catch (error) {
+    console.error(error);
+  }
+};
 
 
 const createEvent = async () => {
@@ -186,20 +183,32 @@ const createEvent = async () => {
     return;
   }
 
-  // User typed field but forgot to click +
-  if (fieldName.trim()) {
-    setErrorMessage("Please click + to add the field");
+  const pendingField = fieldName.trim();
+  const fieldsToSave = pendingField
+    ? [
+        ...fields,
+        {
+          fieldName: pendingField,
+          fieldType: fieldType.toLowerCase(),
+          required: true,
+        },
+      ]
+    : fields;
+
+  if (
+    pendingField &&
+    fields.some(
+      (field) => field.fieldName?.toLowerCase().trim() === pendingField.toLowerCase()
+    )
+  ) {
+    setErrorMessage("Field name already exists");
     setShowErrorPopup(true);
-
-    setTimeout(() => {
-      setShowErrorPopup(false);
-    }, 2000);
-
+    setTimeout(() => setShowErrorPopup(false), 2000);
     return;
   }
 
   // At least one field required
-  if (fields.length === 0) {
+  if (fieldsToSave.length === 0) {
     setErrorMessage("Please add at least one field");
     setShowErrorPopup(true);
 
@@ -223,7 +232,7 @@ const createEvent = async () => {
         },
         body: JSON.stringify({
           eventName,
-          fields: fields.map((f) => ({
+          fields: fieldsToSave.map((f) => ({
             fieldName: f.fieldName,
             fieldType: f.fieldType.toLowerCase(),
             required: f.required ?? false,
@@ -278,20 +287,15 @@ const createEvent = async () => {
 <div className="w-full ">
   <div className="space-y-6">
 
-          {/* HEADER */}
-          {/* <div className="flex flex-col sm:flex-row justify-between gap-4">
-            <div>
-          
-            </div>
-
+          <div className="flex flex-col sm:flex-row justify-end gap-4">
             <button
               onClick={() => setShowCreate(true)}
-                 className="w-full sm:w-auto bg-[#2EA1F2] text-white px-4 h-10 text-sm shadow font-bold rounded-lg flex justify-center items-center gap-2 hover:bg-[#298CD2] transition-colors"
+              className="w-full sm:w-auto bg-[#2EA1F2] text-white px-4 h-10 text-sm shadow font-bold rounded-lg flex justify-center items-center gap-2 hover:bg-[#298CD2] transition-colors"
             >
-              <Plus size={18}  />
+              <Plus size={18} />
               Create New Event
             </button>
-          </div> */}
+          </div>
 
           {/* EMPTY STATE */}
           {events.length === 0 && (

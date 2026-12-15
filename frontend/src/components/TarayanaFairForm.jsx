@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from "react"; // <-- Added useEffect
+import React, { useState } from "react";
 import { Plus, Trash2 } from "lucide-react";
 import DistrictAccordion from "./DistrictAccordion";
 
@@ -11,27 +11,14 @@ const TarayanaFairForm = ({
 }) => {
   const [errors, setErrors] = useState({});
 
-  // Clears the form state explicitly when this component is mounted (opened)
-  useEffect(() => {
-    setFormData({
-      title: "",
-      startDate: "",
-      endDate: "",
-      theme: "",
-      venue: "",
-      districts: [],
-      gameStalls: [],
-      sponsors: []
-    });
-    setErrors({}); // Clear old errors as well
-  }, [setFormData]); // Runs once when the form modal mounts
-
-  // UTILITY INTERCEPTORS FOR STACK LOCKDOWN
   const blockNumbersAndSpecial = (e) => {
     if (["Backspace", "Tab", "Delete", "ArrowLeft", "ArrowRight", "End", "Home", " "].includes(e.key)) {
       return;
     }
-    if (/[0-9\W_]/i.test(e.key) && e.key !== "-") {
+    if (/[0-9A-Za-z\-'.,()&]/.test(e.key)) {
+      return;
+    }
+    if (e.key.length === 1) {
       e.preventDefault();
     }
   };
@@ -46,7 +33,7 @@ const TarayanaFairForm = ({
   };
 
   const updateField = (field, value) => {
-    setFormData({ ...formData, [field]: value });
+    setFormData((prev) => ({ ...prev, [field]: value }));
     if (errors[field]) {
       setErrors((prev) => {
         const next = { ...prev };
@@ -57,10 +44,10 @@ const TarayanaFairForm = ({
   };
 
   const addDistrict = () => {
-    setFormData({
-      ...formData,
-      districts: [...(formData.districts || []), { districtName: "", communities: [] }]
-    });
+    setFormData((prev) => ({
+      ...prev,
+      districts: [...(prev.districts || []), { districtName: "", communities: [] }]
+    }));
   };
 
   const removeDistrict = (districtIndex) => {
@@ -70,10 +57,10 @@ const TarayanaFairForm = ({
   };
 
   const addGameStall = () => {
-    setFormData({
-      ...formData,
-      gameStalls: [...(formData.gameStalls || []), { gameName: "", incomeEarned: "" }]
-    });
+    setFormData((prev) => ({
+      ...prev,
+      gameStalls: [...(prev.gameStalls || []), { gameName: "", incomeEarned: "" }]
+    }));
   };
 
   const removeGameStall = (index) => {
@@ -83,10 +70,10 @@ const TarayanaFairForm = ({
   };
 
   const addSponsor = () => {
-    setFormData({
-      ...formData,
-      sponsors: [...(formData.sponsors || []), { name: "", amount: "" }]
-    });
+    setFormData((prev) => ({
+      ...prev,
+      sponsors: [...(prev.sponsors || []), { name: "", amount: "" }]
+    }));
   };
 
   const removeSponsor = (index) => {
@@ -97,7 +84,7 @@ const TarayanaFairForm = ({
 
   const validate = () => {
     let newErrors = {};
-    const nameRegex = /^[A-Za-z\s\-]+$/;
+    const nameRegex = /^[A-Za-z0-9\s.'’\-,()&]+$/;
     const numberRegex = /^\d+(\.\d+)?$/;
 
     const requiredFields = ["title", "startDate", "endDate", "theme", "venue"];

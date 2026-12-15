@@ -24,8 +24,19 @@ const startServer = async () => {
     await seedDatabase();
     await  defaultEvents ();
 
-    app.listen(PORT, HOST, () => {
+    const server = app.listen(PORT, HOST, () => {
       console.log(`Server running on ${HOST}:${PORT}`);
+    });
+
+    server.on("error", (error) => {
+      if (error.code === "EADDRINUSE") {
+        console.error(
+          `Port ${PORT} is already in use. On macOS, port 5000 is often taken by AirPlay Receiver. Set PORT to another value, such as 5001.`
+        );
+      } else {
+        console.error(error);
+      }
+      process.exit(1);
     });
 
   } catch (error) {

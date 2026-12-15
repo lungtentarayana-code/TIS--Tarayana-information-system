@@ -21,7 +21,7 @@ exports.createAnnualEvent = async (req, res) => {
     });
 
   } catch (error) {
-    res.status(500).json({ error: error.message });
+    res.status(500).json({ message: error.message, error: error.message });
   }
 };
 
@@ -144,58 +144,83 @@ exports.createEvent = async (req, res) => {
       return res.status(404).json({ message: "Annual event not found" });
     }
 
-    // Validate fields
-    for (let field of template.fields) {
-      const value = data[field.fieldName];
+    const normalized = { ...(data || {}) };
 
-      // Required check
-      if (field.required && (value === undefined || value === null)) {
-        return res.status(400).json({
-          message: `${field.fieldName} is required`
-        });
+    for (let field of template.fields) {
+      let value = normalized[field.fieldName];
+
+      if (typeof value === "string") {
+        value = value.trim();
+        normalized[field.fieldName] = value;
       }
 
-      // Type validation
-      if (value !== undefined) {
-        switch (field.fieldType) {
-          case "number":
-            if (typeof value !== "number") {
-              return res.status(400).json({
-                message: `${field.fieldName} must be a number`
-              });
-            }
-            break;
+      const isEmpty =
+        value === undefined ||
+        value === null ||
+        value === "" ||
+        (typeof value === "number" && Number.isNaN(value));
 
-          case "text":
-            if (typeof value !== "string") {
-              return res.status(400).json({
-                message: `${field.fieldName} must be text`
-              });
-            }
-            break;
+      if (isEmpty) {
+        delete normalized[field.fieldName];
+        if (field.required) {
+          return res.status(400).json({
+            message: `${field.fieldName} is required`
+          });
+        }
+        continue;
+      }
 
-          case "boolean":
-            if (typeof value !== "boolean") {
+      switch (field.fieldType) {
+        case "number": {
+          const numeric = typeof value === "number" ? value : Number(value);
+          if (!Number.isFinite(numeric)) {
+            return res.status(400).json({
+              message: `${field.fieldName} must be a number`
+            });
+          }
+          normalized[field.fieldName] = numeric;
+          break;
+        }
+
+        case "text":
+          if (typeof value !== "string") {
+            return res.status(400).json({
+              message: `${field.fieldName} must be text`
+            });
+          }
+          break;
+
+        case "boolean":
+          if (typeof value === "string") {
+            if (value !== "true" && value !== "false") {
               return res.status(400).json({
                 message: `${field.fieldName} must be boolean`
               });
             }
-            break;
+            normalized[field.fieldName] = value === "true";
+          } else if (typeof value !== "boolean") {
+            return res.status(400).json({
+              message: `${field.fieldName} must be boolean`
+            });
+          }
+          break;
 
-          case "date":
-            if (isNaN(Date.parse(value))) {
-              return res.status(400).json({
-                message: `${field.fieldName} must be a valid date`
-              });
-            }
-            break;
-        }
+        case "date":
+          if (isNaN(Date.parse(value))) {
+            return res.status(400).json({
+              message: `${field.fieldName} must be a valid date`
+            });
+          }
+          break;
+
+        default:
+          break;
       }
     }
 
     const event = await Event.create({
       annualEventId,
-      data
+      data: normalized
     });
 
     res.json({
@@ -204,7 +229,7 @@ exports.createEvent = async (req, res) => {
     });
 
   } catch (error) {
-    res.status(500).json({ error: error.message });
+    res.status(500).json({ message: error.message, error: error.message });
   }
 };
 
