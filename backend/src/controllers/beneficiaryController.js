@@ -277,8 +277,8 @@ exports.updateBeneficiary = async (req, res) => {
         return res.status(404).json({ success: false, message: "Associated project assignment not found." });
       }
 
-      const allowedDzongkhags = project.dzongkhag.map(d => d.toLowerCase());
-      if (!allowedDzongkhags.includes(targetDzongkhag.toLowerCase())) {
+      const allowedDzongkhags = (project.dzongkhag || []).map(d => String(d).toLowerCase().trim());
+      if (allowedDzongkhags.length > 0 && !allowedDzongkhags.includes(String(targetDzongkhag).toLowerCase().trim())) {
         return res.status(400).json({
           success: false,
           message: `Invalid Dzongkhag constraint selection. This project only operates in: ${project.dzongkhag.join(", ")}`

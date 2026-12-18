@@ -81,36 +81,12 @@ const [errorMessage, setErrorMessage] = useState("");
   }, [PO_ID, token]); // Re-run if credentials change
 
 
-  const handleUpdate = async (updatedData) => {
-    try {
-      console.log("📤 Sending update data:", updatedData);
-
-      const response = await axios.put(
-        `${API_URL}/api/projects/update/${selectedProject._id}`,
-        updatedData,
-        {
-          headers: {
-            Authorization: `Bearer ${token}`, // ✅ Fixed: Using real token
-          },
-        }
-      );
-
-      console.log("✅ Update Response:", response.data);
-
-      // UI updates
-      setIsUpdateModalOpen(false);
-      setSuccessMessage('Project Updated Successfully');
-      setIsSuccessModalOpen(true);
-
-      await fetchProjects(); // refresh list
-
-      setTimeout(() => setIsSuccessModalOpen(false), 2000);
-
-    } catch (error) {
-      console.error("❌ Update failed:", error);
-      setErrorMessage(error.response?.data?.message || "Failed to update project");
-      setShowErrorPopup(true);
-    }
+  const handleUpdate = async () => {
+    setIsUpdateModalOpen(false);
+    setSuccessMessage("Project Updated Successfully");
+    setIsSuccessModalOpen(true);
+    await fetchProjects();
+    setTimeout(() => setIsSuccessModalOpen(false), 2000);
   };
 
   const handleDelete = async () => {

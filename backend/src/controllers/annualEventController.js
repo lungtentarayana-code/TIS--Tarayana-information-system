@@ -238,15 +238,17 @@ exports.updateEvent = async (req, res) => {
     const { id } = req.params;
     const { data } = req.body;
 
-    const updated = await Event.findByIdAndUpdate(
-      id,
-      { data },
-      { new: true, runValidators: true }
-    );
-
-    if (!updated) {
+    const event = await Event.findById(id);
+    if (!event) {
       return res.status(404).json({ message: "Event not found" });
     }
+
+    const nextData =
+      data && typeof data === "object" && !Array.isArray(data) ? data : {};
+
+    event.set("data", nextData);
+    event.markModified("data");
+    const updated = await event.save();
 
     res.json({
       message: "Event updated successfully",
@@ -254,7 +256,7 @@ exports.updateEvent = async (req, res) => {
     });
 
   } catch (error) {
-    res.status(500).json({ error: error.message });
+    res.status(500).json({ error: error.message, message: error.message });
   }
 };
 

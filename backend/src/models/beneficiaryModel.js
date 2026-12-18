@@ -34,7 +34,13 @@ thramNo: {
     // Remove 'required: true' from these to allow training-only entries
     activityName: { type: String, lowercase: true }, 
     totalQuantity: { type: Number },
-    unit: { type: String, enum: ['Acres', 'Litres', 'Nos', 'Meters'] },
+    unit: {
+      type: String,
+      enum: {
+        values: ['Acres', 'Litres', 'Nos', 'Meters', 'Nu', 'Years', 'Persons', 'Students'],
+        message: '{VALUE} is not a supported unit'
+      }
+    },
     specifications: {
     type: [Number],
     default: [], // Ensures it starts as an empty array rather than null

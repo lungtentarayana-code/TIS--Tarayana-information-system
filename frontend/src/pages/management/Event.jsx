@@ -8,6 +8,7 @@ import { useEffect } from "react";
 import { useParams } from "react-router-dom";
 import TarayanaFairForm from "../../components/TarayanaFairForm";
 import GreenTechChallengeForm from "../../components/GreenTechChallengeForm";
+import { normalizeEventFieldValues } from "../../utils/eventForm";
 
 const mapTarayanaDataToForm = (data) => ({
   title: data?.Title || "",
@@ -191,22 +192,7 @@ const Event = () => {
     try {
     let normalizedData = buildPayload(formData, event.eventName);
 
-    event.fields.forEach((f) => {
-      if (f.fieldType === "number") {
-        const raw = normalizedData[f.fieldName];
-        if (raw === "" || raw === undefined || raw === null) {
-          delete normalizedData[f.fieldName];
-        } else {
-          normalizedData[f.fieldName] = Number(raw);
-        }
-      }
-
-      if (f.fieldType === "boolean") {
-        normalizedData[f.fieldName] =
-          normalizedData[f.fieldName] === true ||
-          normalizedData[f.fieldName] === "true";
-      }
-    });
+    normalizedData = normalizeEventFieldValues(normalizedData, event.fields);
     const payload = {
       annualEventId: event._id,
       data: normalizedData,
@@ -247,19 +233,7 @@ const Event = () => {
       event.eventName
     );
 
-    event.fields.forEach((f) => {
-      if (f.fieldType === "number") {
-        normalizedData[f.fieldName] = Number(
-          normalizedData[f.fieldName]
-        );
-      }
-
-      if (f.fieldType === "boolean") {
-        normalizedData[f.fieldName] =
-          normalizedData[f.fieldName] === true ||
-          normalizedData[f.fieldName] === "true";
-      }
-    });
+    normalizedData = normalizeEventFieldValues(normalizedData, event.fields);
 
     const payload = {
       data: normalizedData,

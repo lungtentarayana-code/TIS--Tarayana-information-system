@@ -8,8 +8,8 @@ const eventSchema = new mongoose.Schema(
       required: true
     },
     data: {
-      type: Map,
-      of: mongoose.Schema.Types.Mixed // flexible values
+      type: mongoose.Schema.Types.Mixed,
+      default: {}
     }
   },
   { timestamps: true }

@@ -7,6 +7,7 @@ import { useEffect } from "react";
 import { useParams } from "react-router-dom";
 import TarayanaFairForm from "../../components/TarayanaFairForm";
 import GreenTechChallengeForm from "../../components/GreenTechChallengeForm";
+import { toEditableEventData, normalizeEventFieldValues } from "../../utils/eventForm";
 
 const mapTarayanaDataToForm = (data) => ({
   title: data?.Title || "",
@@ -190,22 +191,7 @@ const Event = () => {
     try {
       let normalizedData = buildPayload(formData, event.eventName);
 
-      event.fields.forEach((f) => {
-        if (f.fieldType === "number") {
-          const raw = normalizedData[f.fieldName];
-          if (raw === "" || raw === undefined || raw === null) {
-            delete normalizedData[f.fieldName];
-          } else {
-            normalizedData[f.fieldName] = Number(raw);
-          }
-        }
-
-        if (f.fieldType === "boolean") {
-          normalizedData[f.fieldName] =
-            normalizedData[f.fieldName] === true ||
-            normalizedData[f.fieldName] === "true";
-        }
-      });
+      normalizedData = normalizeEventFieldValues(normalizedData, event.fields);
       const payload = {
         annualEventId: event._id,
         data: normalizedData,
@@ -246,19 +232,7 @@ const Event = () => {
       event.eventName
     );
 
-    event.fields.forEach((f) => {
-      if (f.fieldType === "number") {
-        normalizedData[f.fieldName] = Number(
-          normalizedData[f.fieldName]
-        );
-      }
-
-      if (f.fieldType === "boolean") {
-        normalizedData[f.fieldName] =
-          normalizedData[f.fieldName] === true ||
-          normalizedData[f.fieldName] === "true";
-      }
-    });
+    normalizedData = normalizeEventFieldValues(normalizedData, event.fields);
 
     const payload = {
       data: normalizedData,
@@ -491,7 +465,7 @@ const Event = () => {
                                 } else if (event.eventName === "Annual Green Tech Challenge") {
                                   setFormData(mapGreenTechDataToForm(item.data));
                                 } else {
-                                  setFormData(item.data);
+                                  setFormData(toEditableEventData(item.data, event.fields));
                                 }
 
                                 setShowEdit(true);
@@ -768,8 +742,8 @@ const Modal = ({ title, onClose, onSave, fields, formData, setFormData }) => {
         newErrors[f.fieldName] = "Enter a valid number";
       }
 
-      if (f.fieldName.toLowerCase().includes("cid")) {
-        if (!/^\d{11}$/.test(value || "")) {
+      if (f.fieldName.toLowerCase().includes("cid") && value) {
+        if (!/^\d{11}$/.test(String(value))) {
           newErrors[f.fieldName] = "CID must be exactly 11 digits";
         }
       }
@@ -990,7 +964,11 @@ const Modal = ({ title, onClose, onSave, fields, formData, setFormData }) => {
                 ) : (
                   <input
                     type={f.fieldType === "date" ? "date" : f.fieldType === "number" ? "number" : "text"}
-                    value={formData[f.fieldName] || ""}
+                    value={
+                      formData[f.fieldName] == null || typeof formData[f.fieldName] === "object"
+                        ? ""
+                        : formData[f.fieldName]
+                    }
                     onKeyDown={(e) => {
                       if (f.fieldType === "number" || f.fieldName.toLowerCase() === "cid") {
                         const allowedChars = f.fieldType === "number" ? /[0-9.]/ : /[0-9]/;

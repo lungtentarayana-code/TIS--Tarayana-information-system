@@ -26,11 +26,19 @@ const UpdateProjectModal = ({ isOpen, onClose, project, onUpdate }) => {
 const API_URL = import.meta.env.VITE_API_URL;
   const [options, setOptions] = useState({
     programmes: [], donors: [], partners: [], officers: [],
-    dzongkhags: ["Bumthang", "Chukha", "Dagana", "Gasa", "Haa", "Lhuentse", 
-    "Mongar", "Paro", "Pema Gatshel", "Punakha", "Samdrup Jongkhar", 
-    "Samtse", "Sarpang", "Thimphu", "Trashigang", "Trashi Yangtse", 
-    "Trongsa", "Tsirang", "Wangdue Phodrang", "Zhemgang"]
+    dzongkhags: [
+      "Bumthang", "Chukha", "Dagana", "Gasa", "Haa", "Lhuentse",
+      "Mongar", "Paro", "Pema Gatshel", "Punakha", "Samdrup Jongkhar",
+      "Samtse", "Sarpang", "Thimphu", "Trashigang", "Trashi Yangtse",
+      "Trongsa", "Tsirang", "Wangdue Phodrang", "Zhemgang"
+    ]
   });
+  const allDzongkhags = [
+    "Bumthang", "Chukha", "Dagana", "Gasa", "Haa", "Lhuentse",
+    "Mongar", "Paro", "Pema Gatshel", "Punakha", "Samdrup Jongkhar",
+    "Samtse", "Sarpang", "Thimphu", "Trashigang", "Trashi Yangtse",
+    "Trongsa", "Tsirang", "Wangdue Phodrang", "Zhemgang"
+  ];
 
   // Fetching logic exactly as requested
   const fetchData = async () => {
@@ -50,7 +58,7 @@ const API_URL = import.meta.env.VITE_API_URL;
           const role = (u.roleId?.roleName || '').replace(/\s+/g, '').toLowerCase();
           return role === 'fieldofficer';
         }),
-        dzongkhags: ["Thimphu", "Paro", "Punakha", "Wangdue", "Chhukha", "Haa", "Gasa", "Lhuentse", "Bumthang"]
+        dzongkhags: allDzongkhags
       });
       console.log("✅ Data fetch complete.");
     } catch (err) { 
@@ -116,11 +124,8 @@ const API_URL = import.meta.env.VITE_API_URL;
 
     // If we get here, the update definitely worked
     if (res.status === 200 || res.status === 201 || res.status === 204) {
-      setShowSuccess(true);
-      // Wait a tiny bit before telling the parent to refresh to avoid race conditions
-      setTimeout(() => {
-        onUpdate();
-      }, 100);
+      onUpdate(res.data?.data);
+      onClose();
     }
 
   } catch (err) {
@@ -183,14 +188,6 @@ const API_URL = import.meta.env.VITE_API_URL;
                     <div className="space-y-2">
                       <label className="text-xs font-bold text-gray-900">Project Name <span className="text-red-500">*</span></label>
                       <input required value={formData.projectName}
-                      onKeyDown={(e) => {
-    if (
-      /[0-9]/.test(e.key) &&
-      !["Backspace", "Delete", "Tab", "ArrowLeft", "ArrowRight"].includes(e.key)
-    ) {
-      e.preventDefault();
-    }
-  }}
                        onChange={(e) => setFormData({...formData, projectName: e.target.value})}
                         className="w-full px-4 py-2.5 border border-gray-100 bg-gray-50/50 rounded-2xl outline-none text-black font-medium" />
                     </div>

@@ -640,7 +640,7 @@ const UpdateBeneficiaryModal = ({ isOpen, onClose, onUpdate, beneficiary }) => {
         activityName: act.activityName,
         isTraining: false,
         totalQuantity: act.totalQuantity,
-        unit: act.unit,
+        ...(act.unit ? { unit: act.unit } : {}),
         specifications: Array.isArray(act.specifications) 
           ? act.specifications.filter(s => s !== "" && s !== null).map(Number)
           : []
