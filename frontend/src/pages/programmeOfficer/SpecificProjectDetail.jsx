@@ -1,7 +1,9 @@
 import React, { useEffect, useState } from 'react';
 import { useNavigate, useParams, useLocation } from 'react-router-dom';
-import { ArrowLeft, FileText, Calendar, Globe, Users, ChevronLeft, ChevronRight, Plus } from 'lucide-react';
+import { ArrowLeft, FileText, Calendar, Globe, Users, ChevronLeft, ChevronRight, Plus, Pencil } from 'lucide-react';
 import axios from 'axios';
+import UpdateProjectModal from '../../components/modals/UpdateProjectModal';
+import SuccessModal from '../../components/modals/SuccessModal';
 
 const InfoCard = ({ icon: Icon, label, value, valueColor = "text-sm font-bold text-gray-900" }) => (
   <div className="bg-white p-4 rounded-2xl border border-gray-100 shadow-sm flex items-center gap-4">
@@ -59,6 +61,8 @@ const SpecificProjectDetail = () => {
   const location = useLocation();
   const [data, setData] = useState(null);
   const [loading, setLoading] = useState(true);
+  const [isUpdateModalOpen, setIsUpdateModalOpen] = useState(false);
+  const [isSuccessModalOpen, setIsSuccessModalOpen] = useState(false);
 
   // Pagination States
   const [actPage, setActPage] = useState(1);
@@ -68,20 +72,28 @@ const SpecificProjectDetail = () => {
   const backPath = location.state?.from || '/po/programmes';
   const backLabel = location.state?.label || 'Back to Projects';
 
+  const fetchSummary = async () => {
+    try {
+      const response = await axios.get(`${API_URL}/api/projects/summary/${id}`);
+      setData(response.data);
+    } catch (error) {
+      console.error("Error fetching summary:", error);
+    } finally {
+      setLoading(false);
+    }
+  };
+
   useEffect(() => {
-    const fetchSummary = async () => {
-      try {
-        const response = await axios.get(`${API_URL}/api/projects/summary/${id}`);
-        setData(response.data);
-        console.log(response.data)
-      } catch (error) {
-        console.error("Error fetching summary:", error);
-      } finally {
-        setLoading(false);
-      }
-    };
+    setLoading(true);
     fetchSummary();
   }, [id]);
+
+  const handleProjectUpdated = async () => {
+    setIsUpdateModalOpen(false);
+    setIsSuccessModalOpen(true);
+    await fetchSummary();
+    setTimeout(() => setIsSuccessModalOpen(false), 2000);
+  };
   console.log("Fetched Project Summary Data:", data);
 
   if (loading) return <div className="p-10 text-center">Loading detailed summary...</div>;
@@ -143,8 +155,20 @@ const SpecificProjectDetail = () => {
       </div>
       {/* Project Header */}
       <div className="bg-white p-8 rounded-2xl border border-gray-100 shadow-sm space-y-2">
-        <h1 className="text-2xl font-bold text-gray-900">{project.projectName}</h1>
-        <p className="text-sm text-gray-500 max-w-6xl leading-relaxed">{project.description}</p>
+        <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-4">
+          <div className="min-w-0">
+            <h1 className="text-2xl font-bold text-gray-900">{project.projectName}</h1>
+            <p className="text-sm text-gray-500 max-w-6xl leading-relaxed">{project.description}</p>
+          </div>
+          <button
+            type="button"
+            onClick={() => setIsUpdateModalOpen(true)}
+            className="w-full sm:w-auto shrink-0 bg-[#2EA1F2] text-white px-4 h-10 text-sm shadow font-bold rounded-lg flex justify-center items-center gap-2 hover:bg-[#298CD2] transition-colors"
+          >
+            <Pencil size={16} />
+            Edit Project
+          </button>
+        </div>
         <div className="pt-2">
              <span
   className={`
@@ -381,6 +405,18 @@ const SpecificProjectDetail = () => {
           <Pagination currentPage={benPage} totalPages={totalBenPages} onPageChange={setBenPage} />
         </div>
       </div>
+
+      <UpdateProjectModal
+        isOpen={isUpdateModalOpen}
+        onClose={() => setIsUpdateModalOpen(false)}
+        project={project}
+        onUpdate={handleProjectUpdated}
+      />
+      <SuccessModal
+        isOpen={isSuccessModalOpen}
+        onClose={() => setIsSuccessModalOpen(false)}
+        message="Project Updated Successfully"
+      />
     </div>
   );
 };

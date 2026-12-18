@@ -44,10 +44,11 @@ const API_URL = import.meta.env.VITE_API_URL;
   const fetchData = async () => {
     console.log("🔍 Fetching options from APIs...");
     try {
+      const config = { headers: { Authorization: `Bearer ${token}` } };
       const [donPartRes, progRes, userRes] = await Promise.all([
-        axios.get(`${API_URL}/api/donor-partner/summary`),
-        axios.get(`${API_URL}/api/programmes/`),
-        axios.get(`${API_URL}/api/auth/users`)
+        axios.get(`${API_URL}/api/donor-partner/summary`, config),
+        axios.get(`${API_URL}/api/programmes/`, config),
+        axios.get(`${API_URL}/api/auth/users`, config)
       ]);
       
       setOptions({

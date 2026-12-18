@@ -291,10 +291,11 @@ const [errorMessage, setErrorMessage] = useState("");
                         <div className="flex justify-center gap-3">
                           <button 
                           onClick={(e) => handleEditClick(e, project)} 
-                          className="p-1.5 text-blue-600 bg-blue-50 hover:bg-blue-100 rounded-lg transition-colors shadow-sm"
+                          className="inline-flex items-center gap-1.5 px-3 py-1.5 text-blue-600 bg-blue-50 hover:bg-blue-100 rounded-lg transition-colors shadow-sm text-xs font-bold"
                           title="Edit Project"
                         >
                           <Edit2 size={14} />
+                          Edit
                         </button>
                         <button 
                           onClick={(e) => handleDeleteClick(e, project)} 
